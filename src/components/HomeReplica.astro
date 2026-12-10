@@ -71,7 +71,7 @@ const t = locale === 'en'
             <img
               src={`${base}${d.image}`}
               alt={d.alt ?? d.name}
-              loading={i === 0 ? 'eager' : 'lazy'}
+              loading="eager"
               fetchpriority={i === 0 ? 'high' : 'auto'}
             />
           ))}
