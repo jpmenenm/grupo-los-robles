@@ -68,7 +68,12 @@ const t = locale === 'en'
       <div class="hero-stick" id="heroStick">
         <div class="reel" id="reel" data-ilcapo-reel>
           {divisions.map((d, i) => (
-            <video muted loop playsinline preload="metadata" data-src={`${base}videos/${d.id}.mp4`} />
+            <img
+              src={`${base}${d.image}`}
+              alt={d.alt ?? d.name}
+              loading={i === 0 ? 'eager' : 'lazy'}
+              fetchpriority={i === 0 ? 'high' : 'auto'}
+            />
           ))}
         </div>
         <h1 class="word" id="heroWord" data-ilcapo-word><span>Grupo</span><span>Los Robles</span></h1>
@@ -144,18 +149,7 @@ const t = locale === 'en'
   function setReel(i) {
     if (i === activeReel || !reelVids || !reelVids.length) return;
     activeReel = i;
-    reelVids.forEach((v, k) => {
-      if (k === i) {
-        if (!v.src && v.dataset.src) v.src = v.dataset.src;
-        v.classList.add('on');
-        const p = v.play();
-        if (p && p.catch) p.catch(() => {});
-      } else {
-        v.classList.remove('on');
-      }
-    });
-    const n = reelVids[i + 1];
-    if (n && !n.src && n.dataset.src) n.src = n.dataset.src;
+    reelVids.forEach((v, k) => { v.classList.toggle('on', k === i); });
     if (curtainLabel) curtainLabel.textContent = reelLabels[i] ?? '';
   }
 
@@ -291,7 +285,7 @@ const t = locale === 'en'
     menuClose = document.querySelector('[data-ilcapo-menu-close]');
     projs = [].slice.call(document.querySelectorAll('.proj'));
     if (!hero || !reel || !heroWord || !curtain) return;
-    reelVids = [].slice.call(reel.querySelectorAll('video'));
+    reelVids = [].slice.call(reel.querySelectorAll('img'));
     reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     fitAll();
@@ -344,7 +338,6 @@ const t = locale === 'en'
     window.removeEventListener('resize', fitAll);
     if (menuKeydown) document.removeEventListener('keydown', menuKeydown);
     if (vidIO) { vidIO.disconnect(); vidIO = undefined; }
-    reelVids?.forEach((v) => v.pause());
     projs?.forEach((s) => { const v = s.querySelector('video'); if (v) v.pause(); });
     activeReel = -1;
   }
@@ -399,8 +392,8 @@ const t = locale === 'en'
        progreso de scroll que ya anima top/bottom/left/right, nunca un timer. */
     transform-origin: center center;
   }
-  .reel video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.6s; }
-  .reel video.on { opacity: 1; }
+  .reel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.6s; }
+  .reel img.on { opacity: 1; }
   .word {
     position: absolute; left: 0; right: 0; text-align: center; font-family: var(--f-grotesk);
     font-weight: 500; text-transform: uppercase; line-height: 0.8; letter-spacing: -0.045em;
@@ -467,6 +460,6 @@ const t = locale === 'en'
     .p-caption { padding: 0 16px 20px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .reel video, .bar a, .bar button { transition: none; }
+    .reel img, .bar a, .bar button { transition: none; }
   }
 </style>
