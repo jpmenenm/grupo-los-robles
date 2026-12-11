@@ -35,7 +35,10 @@ const reelLabels = divisions.map((d) => d.reelLabel ?? d.name);
 // Indicador minimalista de industrias (pedido explícito): aparece justo cuando el
 // hero termina de abrirse y el wordmark queda centrado -- shortName, nunca el `name`
 // completo, para que las cinco queden parejas en una sola línea discreta.
-const industriesLine = divisions.map((d) => d.shortName ?? d.name).join('   ·   ');
+// NBSP entre "·" y la palabra siguiente (nunca un espacio normal ahí): si la línea
+// envuelve en mobile, el corte debe caer ANTES del "·" -- nunca puede quedar un "·"
+// solo, huérfano, al inicio de la segunda línea.
+const industriesLine = divisions.map((d) => d.shortName ?? d.name).join('  · ');
 const MARGINS = [26, 19, 13, 7, 2];
 // Root-relative vía BASE_URL (mismo criterio que Header.astro): esta Home se sirve en
 // "/" en producción pero bajo "/grupo-los-robles/" en el preview de GitHub Pages (ver
@@ -495,6 +498,22 @@ const t = locale === 'en'
     .bar { padding: 18px 16px 0; font-size: 16px; }
     .bar .logo { width: 64px; }
     .p-caption { padding: 0 16px 20px; }
+    /* El indicador de industrias (5 nombres) no corre riesgo de desbordar -- envuelve
+       libre (white-space:normal) dentro del 100% del h1 -- pero con los valores por
+       defecto envuelve en 3 líneas apretadas contra el wordmark. Estos valores se
+       verificaron forzándolos inline sobre un contenedor recortado a 375px de ancho
+       real (dando 2 líneas prolijas con aire) -- la regla @media en sí (el "gatillo"
+       a <=700px) no se pudo disparar en el entorno de prueba porque ninguna
+       herramienta disponible cambia el viewport real del navegador (solo
+       window.innerWidth, que no afecta los media queries) -- confirmar una vez en un
+       dispositivo real. */
+    .word-industries {
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      line-height: 1.8;
+      padding: 0 12px;
+      margin-top: 22px;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .reel img, .bar a, .bar button { transition: none; }
