@@ -42,6 +42,10 @@ const _divisions = [
     id: 'vestuario',
     number: '01',
     name: 'Vestuario Retail',
+    // shortName: usado solo por el indicador minimalista de industrias del Hero
+    // (ver HomeReplica.astro) -- nombres cortos y parejos entre sí, nunca el `name`
+    // completo (demasiado largo/desparejo para una línea de una sola palabra c/u).
+    shortName: 'Vestuario',
     reelLabel: 'Boss · Hugo · Geox',
     description:
       'Representamos y operamos en Chile marcas globales de vestuario y accesorios, con presencia en los principales centros comerciales del país.',
@@ -116,6 +120,7 @@ const _divisions = [
     id: 'tecnologia',
     number: '04',
     name: 'Soluciones Tecnológicas',
+    shortName: 'Tecnología',
     reelLabel: 'Dot Solutions',
     description:
       'Dot Solutions desarrolla plataformas de inteligencia de negocio, gestión de ventas y fidelización para compañías que operan a gran escala.',

@@ -32,6 +32,10 @@ const {
 } = Astro.props;
 
 const reelLabels = divisions.map((d) => d.reelLabel ?? d.name);
+// Indicador minimalista de industrias (pedido explícito): aparece justo cuando el
+// hero termina de abrirse y el wordmark queda centrado -- shortName, nunca el `name`
+// completo, para que las cinco queden parejas en una sola línea discreta.
+const industriesLine = divisions.map((d) => d.shortName ?? d.name).join('   ·   ');
 const MARGINS = [26, 19, 13, 7, 2];
 // Root-relative vía BASE_URL (mismo criterio que Header.astro): esta Home se sirve en
 // "/" en producción pero bajo "/grupo-los-robles/" en el preview de GitHub Pages (ver
@@ -76,7 +80,10 @@ const t = locale === 'en'
             />
           ))}
         </div>
-        <h1 class="word" id="heroWord" data-ilcapo-word><span>Grupo</span><span>Los Robles</span></h1>
+        <h1 class="word" id="heroWord" data-ilcapo-word>
+          <span class="word-line">Grupo</span><span class="word-line">Los Robles</span>
+          <span class="word-industries" data-ilcapo-industries>{industriesLine}</span>
+        </h1>
         <div class="curtain" id="curtain" data-ilcapo-curtain>
           <p id="curtainLabel" data-ilcapo-curtain-label>{reelLabels[0]}</p>
         </div>
@@ -123,7 +130,7 @@ const t = locale === 'en'
   function ease(t) { return 1 - Math.pow(1 - t, 3); }
   function vh() { return window.innerHeight; }
 
-  let bar, heroWord, hero, reel, reelVids, curtain, curtainLabel, hint;
+  let bar, heroWord, heroIndustries, hero, reel, reelVids, curtain, curtainLabel, hint;
   let projs, vidIO;
   let activeReel = -1;
   let reduced = false;
@@ -132,7 +139,10 @@ const t = locale === 'en'
 
   function fit(el, pad) {
     if (!el) return;
-    const lines = el.querySelectorAll('span');
+    // .word-line, NO 'span' genérico: el span .word-industries (indicador de
+    // industrias) no debe entrar en este cálculo -- tiene su propio font-size fijo
+    // en CSS (nunca hereda el 100px temporal que este fit() prueba sobre heroWord).
+    const lines = el.querySelectorAll('.word-line');
     const w = el.clientWidth - pad * 2;
     el.style.fontSize = '100px';
     let max = 0;
@@ -192,6 +202,13 @@ const t = locale === 'en'
     const c = ease(clamp((p - 0.8) / 0.2, 0, 1));
     curtain.style.transform = `translateY(${lerp(100, 0, c)}%)`;
     heroWord.style.transform = `scale(${introScale}) translateY(${-c * vh() * 0.12}px)`;
+
+    // Indicador de industrias (pedido explícito): visible SOLO mientras el hero ya
+    // terminó de abrirse (a=1) y la cortina todavía no empezó a subir (c=0) -- el
+    // mismo tramo "quieto" en el que el wordmark ya está centrado y el reel cicla
+    // las 5 industrias de fondo. a*(1-c) da 0 en ambos extremos y 1 en el medio,
+    // sin necesitar una variable de progreso propia.
+    if (heroIndustries) heroIndustries.style.opacity = String(a * (1 - c));
   }
 
   function projFrame() {
@@ -249,6 +266,7 @@ const t = locale === 'en'
     heroWord.style.top = `${vh() * 0.46 - (heroWord.getBoundingClientRect().height || 200) / 2}px`;
     curtain.style.transform = 'translateY(100%)';
     if (hint) hint.style.opacity = '0';
+    if (heroIndustries) heroIndustries.style.opacity = '1';
     if (bar) bar.classList.add('on');
     setReel(0);
     projs.forEach((s) => {
@@ -277,6 +295,7 @@ const t = locale === 'en'
     hero = document.querySelector('[data-ilcapo-hero]');
     reel = document.querySelector('[data-ilcapo-reel]');
     heroWord = document.querySelector('[data-ilcapo-word]');
+    heroIndustries = document.querySelector('[data-ilcapo-industries]');
     curtain = document.querySelector('[data-ilcapo-curtain]');
     curtainLabel = document.querySelector('[data-ilcapo-curtain-label]');
     hint = document.querySelector('[data-ilcapo-hint]');
@@ -401,6 +420,24 @@ const t = locale === 'en'
   }
   .word span { display: block; }
   [data-ilcapo-word] { transform-origin: center center; }
+  /* Indicador minimalista de industrias (pedido explícito): una sola línea chica,
+     tracked, bajo el wordmark -- nunca compite en peso/tamaño con "GRUPO LOS
+     ROBLES" (font-size fijo en px, nunca heredado del 100px que fit() prueba sobre
+     el h1 -- ver fit()/.word-line). Opacidad 0 por defecto y controlada por JS
+     (heroFrame/initStatic): visible solo en el tramo "quieto" del hero. */
+  .word-industries {
+    margin-top: clamp(14px, 2.4vw, 32px);
+    font-size: clamp(10px, 1.05vw, 14px);
+    font-weight: 400;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    /* 72% del --paper: visualmente subordinado al wordmark, nunca compite con él.
+       El opacity de abajo (0, controlado por JS) es SOLO para el fade in/out del
+       tramo "quieto" -- este color-mix es la atenuación permanente del texto. */
+    color: color-mix(in srgb, var(--paper) 72%, transparent);
+    opacity: 0;
+    white-space: normal;
+  }
   .curtain {
     position: absolute; left: 0; right: 0; bottom: 0; height: 100%; background: var(--bg);
     transform: translateY(100%); z-index: 6; display: flex; justify-content: center;
